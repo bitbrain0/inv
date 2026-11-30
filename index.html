@@ -33,6 +33,7 @@
     table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.82rem; }
     th, td { padding: 8px 6px; text-align: left; border-bottom: 1px solid #334155; }
     .badge { padding: 2px 6px; border-radius: 4px; font-size: 0.75rem; background: #334155; }
+    .badge-masuk { background: rgba(16, 185, 129, 0.2); color: var(--success); }
     .badge-retur { background: rgba(245, 158, 11, 0.2); color: var(--warning); }
     .badge-keluar { background: rgba(59, 130, 246, 0.2); color: var(--primary); }
     #loader { text-align: center; padding: 10px; color: var(--warning); font-size: 0.85rem; display: none; }
@@ -115,6 +116,16 @@
     </div>
 
     <div class="card">
+      <h3>📥 Riwayat Barang Masuk (Suplai)</h3>
+      <table>
+        <thead>
+          <tr><th>Tgl</th><th>Barang</th><th>Qty</th><th>Nilai</th></tr>
+        </thead>
+        <tbody id="tabelMasukPartner"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
       <h3>🧾 Riwayat Keluar / Retur Periode Ini</h3>
       <table>
         <thead>
@@ -146,6 +157,16 @@
       <input type="number" id="inputQtySuplai" placeholder="Contoh: 20" min="1">
 
       <button class="btn-submit" style="background: var(--primary);" id="btnSuplai" onclick="kirimSuplai()">Tambah Stok ke Partner</button>
+    </div>
+
+    <div class="card">
+      <h3>📥 Riwayat Barang Masuk (Suplai)</h3>
+      <table>
+        <thead>
+          <tr><th>Tgl</th><th>Barang</th><th>Qty</th><th>Nilai</th></tr>
+        </thead>
+        <tbody id="tabelMasukOwner"></tbody>
+      </table>
     </div>
 
     <div class="card">
@@ -259,7 +280,7 @@
     let htmlSelect = '';
     let htmlOpname = '';
 
-    data.barang.forEach(b => {
+    (data.barang || []).forEach(b => {
       htmlBarang += `<tr><td>${b.nama}</td><td>${formatRp(b.harga)}</td><td><span class="badge">${formatAngka(b.stok)}</span></td></tr>`;
       htmlSelect += `<option value="${b.kode}">${b.nama} (Stok: ${formatAngka(b.stok)} | ${formatRp(b.harga)})</option>`;
       htmlOpname += `
@@ -277,6 +298,14 @@
     document.getElementById('selectBarangSuplai').innerHTML = htmlSelect;
     document.getElementById('selectBarangKR').innerHTML = htmlSelect;
     document.getElementById('formOpnameList').innerHTML = htmlOpname || '<p style="font-size:0.8rem;color:var(--muted)">Belum ada barang.</p>';
+
+    let htmlMasuk = '';
+    (data.riwayatSuplai || []).forEach(m => {
+      htmlMasuk += `<tr><td>${m.tanggal}</td><td><span class="badge badge-masuk">MASUK</span> ${m.nama}</td><td><b>+${formatAngka(m.qty)}</b></td><td>${formatRp(m.totalNilai)}</td></tr>`;
+    });
+    const emptyMasuk = '<tr><td colspan="4" style="text-align:center;color:var(--muted)">Belum ada riwayat barang masuk</td></tr>';
+    document.getElementById('tabelMasukPartner').innerHTML = htmlMasuk || emptyMasuk;
+    document.getElementById('tabelMasukOwner').innerHTML = htmlMasuk || emptyMasuk;
 
     let htmlKR = '';
     (data.riwayatKeluarRetur || []).forEach(kr => {
