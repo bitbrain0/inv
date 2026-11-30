@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistem Konsinyasi & Partner</title>
+  <style>
+    :root {
+      --bg: #0f172a; --card: #1e293b; --text: #f8fafc; --muted: #94a3b8;
+      --primary: #3b82f6; --success: #10b981; --danger: #ef4444; --warning: #f59e0b;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); padding: 16px; max-width: 600px; margin: auto; }
+    h2 { font-size: 1.25rem; margin-bottom: 12px; }
+    h3 { font-size: 1.05rem; margin-bottom: 6px; }
+    .card { background: var(--card); padding: 16px; border-radius: 12px; margin-bottom: 16px; border: 1px solid #334155; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .stat-box { background: #0f172a; padding: 12px; border-radius: 8px; }
+    .stat-label { font-size: 0.75rem; color: var(--muted); }
+    .stat-val { font-size: 1.05rem; font-weight: bold; margin-top: 4px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+    .tab-btn { flex: 1; padding: 10px; border: none; border-radius: 8px; background: var(--card); color: var(--muted); font-weight: bold; cursor: pointer; }
+    .tab-btn.active { background: var(--primary); color: white; }
+    .section { display: none; }
+    .section.active { display: block; }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 6px; margin-top: 12px; }
+    input, select { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: white; font-size: 1rem; }
+    button.btn-submit { width: 100%; padding: 14px; border: none; border-radius: 8px; background: var(--success); color: white; font-weight: bold; font-size: 1rem; margin-top: 16px; cursor: pointer; }
+    button.btn-submit:disabled { opacity: 0.5; }
+    .calc-preview { background: #0f172a; padding: 12px; border-radius: 8px; margin-top: 12px; font-size: 0.9rem; border-left: 4px solid var(--primary); line-height: 1.5; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.82rem; }
+    th, td { padding: 8px 6px; text-align: left; border-bottom: 1px solid #334155; }
+    .badge { padding: 2px 6px; border-radius: 4px; font-size: 0.75rem; background: #334155; }
+    .badge-retur { background: rgba(245, 158, 11, 0.2); color: var(--warning); }
+    .badge-keluar { background: rgba(59, 130, 246, 0.2); color: var(--primary); }
+    #loader { text-align: center; padding: 14px; color: var(--warning); display: none; }
+  </style>
+</head>
+<body>
+
+  <h2>📦 Monitoring Konsinyasi</h2>
+  <div id="loader">⏳ Memuat data dari server...</div>
+
+  <div class="card grid-2">
+    <div class="stat-box">
+      <div class="stat-label">Nilai Barang di Partner</div>
+      <div class="stat-val" id="valStok">Rp 0</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Setoran Periode Ini (Kotor)</div>
+      <div class="stat-val" id="valSetor" style="color: var(--success);">Rp 0</div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('partner', this)">🤝 Menu Partner</button>
+    <button class="tab-btn" onclick="switchTab('owner', this)">🔐 Menu Owner</button>
+  </div>
+
+  <!-- TAB PARTNER -->
+  <div id="tab-partner" class="section active">
+    <div class="card">
+      <h3>💸 Input Setoran Uang</h3>
+      <p style="font-size: 0.8rem; color: var(--muted);">Masukkan total uang penjualan kotor. Sistem otomatis menghitung hak 10% Anda.</p>
+
+      <label>Total Uang Penjualan (Rp)</label>
+      <input type="number" id="inputOmzet" placeholder="Contoh: 500000" oninput="hitungKomisi()">
+
+      <div class="calc-preview" id="previewKomisi">
+        Hak Partner (10%): <b>Rp 0</b><br>
+        Wajib Transfer ke Supplier (90%): <b style="color: var(--success);">Rp 0</b>
+      </div>
+
+      <label>Catatan (Opsional)</label>
+      <input type="text" id="inputCatatanSetor" placeholder="Contoh: Setoran mingguan / Transfer BCA">
+
+      <button class="btn-submit" id="btnSetor" onclick="kirimSetoran()">Kirim Laporan Setoran</button>
+    </div>
+
+    <div class="card">
+      <h3>↩️ Catat Barang Keluar / Retur</h3>
+      <p style="font-size: 0.8rem; color: var(--muted);">Gunakan saat ada barang keluar non-penjualan atau retur agar stok partner berkurang otomatis.</p>
+
+      <label>Jenis Pencatatan</label>
+      <select id="selectJenisKR">
+        <option value="RETUR">RETUR (Barang dikembalikan / rusak)</option>
+        <option value="KELUAR">KELUAR (Barang keluar stok)</option>
+      </select>
+
+      <label>Pilih Barang</label>
+      <select id="selectBarangKR"></select>
+
+      <label>Jumlah (Qty)</label>
+      <input type="number" id="inputQtyKR" placeholder="Contoh: 2" min="1">
+
+      <label>Keterangan / Alasan</label>
+      <input type="text" id="inputCatatanKR" placeholder="Contoh: Kemasan bocor / Dikembalikan ke gudang">
+
+      <button class="btn-submit" style="background: var(--warning); color: #000;" id="btnKR" onclick="kirimKeluarRetur()">Simpan Barang Keluar / Retur</button>
+    </div>
+
+    <div class="card">
+      <h3>📋 Daftar Barang & Stok Sistem</h3>
+      <table>
+        <thead>
+          <tr><th>Barang</th><th>Harga</th><th>Stok</th></tr>
+        </thead>
+        <tbody id="tabelBarangPartner"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h3>🧾 Riwayat Keluar / Retur Periode Ini</h3>
+      <table>
+        <thead>
+          <tr><th>Tgl</th><th>Jenis</th><th>Barang</th><th>Qty</th></tr>
+        </thead>
+        <tbody id="tabelKR"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h3>🕒 Riwayat Setoran Periode Ini</h3>
+      <table>
+        <thead>
+          <tr><th>Tgl</th><th>Kotor</th><th>Hak 10%</th><th>Setor 90%</th></tr>
+        </thead>
+        <tbody id="tabelSetoran"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TAB OWNER -->
+  <div id="tab-owner" class="section">
+    <div class="card">
+      <h3>🚚 Kirim Stok Baru (Suplai)</h3>
+      <label>Pilih Barang</label>
+      <select id="selectBarangSuplai"></select>
+
+      <label>Jumlah Kirim (Qty)</label>
+      <input type="number" id="inputQtySuplai" placeholder="Contoh: 20" min="1">
+
+      <button class="btn-submit" style="background: var(--primary);" id="btnSuplai" onclick="kirimSuplai()">Tambah Stok ke Partner</button>
+    </div>
+
+    <div class="card">
+      <h3>🔍 Stok Opname & Tutup Buku</h3>
+      <p style="font-size: 0.8rem; color: var(--muted); margin-bottom: 10px;">
+        Masukkan sisa fisik barang yang ada di tempat partner. Barang Keluar/Retur tercatat otomatis diperhitungkan.
+      </p>
+      <div id="formOpnameList"></div>
+      <button class="btn-submit" style="background: var(--warning); color: #000;" id="btnOpname" onclick="prosesOpname()">Hitung & Sesuaikan Stok Opname</button>
+
+      <div id="hasilOpnameBox" class="calc-preview" style="display:none; margin-top:15px;"></div>
+    </div>
+  </div>
+
+<script>
+  const API_URL = "https://script.google.com/macros/s/GANTI_DENGAN_ID_DEPLOYMENT_ANDA/exec";
+  const PIN_OWNER = "1234";
+  let isOwnerUnlocked = false;
+
+  const formatRp = (num) => "Rp " + Number(num || 0).toLocaleString('id-ID');
+
+  window.onload = loadData;
+
+  function switchTab(tab, el) {
+    if (tab === 'owner' && !isOwnerUnlocked) {
+      const pin = prompt("Masukkan PIN Owner:");
+      if (pin !== PIN_OWNER) {
+        alert("PIN Salah!");
+        return;
+      }
+      isOwnerUnlocked = true;
+    }
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+
+    if (el) el.classList.add('active');
+    document.getElementById('tab-' + tab).classList.add('active');
+  }
+
+  function hitungKomisi() {
+    const omzet = Number(document.getElementById('inputOmzet').value) || 0;
+    const hak = omzet * 0.10;
+    const setor = omzet - hak;
+    document.getElementById('previewKomisi').innerHTML = `
+      Hak Partner (10%): <b>${formatRp(hak)}</b><br>
+      Wajib Transfer ke Supplier (90%): <b style="color: var(--success);">${formatRp(setor)}</b>
+    `;
+  }
+
+  async function loadData() {
+    document.getElementById('loader').style.display = 'block';
+    try {
+      const res = await fetch(`${API_URL}?action=getData`);
+      const data = await res.json();
+      if (data.status === 'success') {
+        document.getElementById('valStok').innerText = formatRp(data.ringkasan.totalNilaiStok);
+        document.getElementById('valSetor').innerText = formatRp(data.ringkasan.totalSetoranKotor);
+        renderTabel(data);
+      }
+    } catch (e) {
+      alert("Gagal memuat data. Pastikan URL Apps Script sudah benar dan di-deploy sebagai Web App.");
+    }
+    document.getElementById('loader').style.display = 'none';
+  }
+
+  function renderTabel(data) {
+    let htmlBarang = '';
+    let htmlSelect = '';
+    let htmlOpname = '';
+
+    data.barang.forEach(b => {
+      htmlBarang += `<tr><td>${b.nama}</td><td>${formatRp(b.harga)}</td><td><span class="badge">${b.stok}</span></td></tr>`;
+      htmlSelect += `<option value="${b.kode}">${b.nama} (Stok: ${b.stok})</option>`;
+      htmlOpname += `
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; border-bottom:1px solid #334155; padding-bottom:6px;">
+          <div>
+            <div style="font-size:0.9rem; font-weight:bold;">${b.nama}</div>
+            <div style="font-size:0.75rem; color:var(--muted);">Stok Sistem: ${b.stok}</div>
+          </div>
+          <input type="number" class="input-opname" data-kode="${b.kode}" value="${b.stok}" style="width:90px; padding:8px; text-align:center;">
+        </div>
+      `;
+    });
+
+    document.getElementById('tabelBarangPartner').innerHTML = htmlBarang || '<tr><td colspan="3" style="text-align:center;color:var(--muted)">Belum ada data barang di sheet Barang</td></tr>';
+    document.getElementById('selectBarangSuplai').innerHTML = htmlSelect;
+    document.getElementById('selectBarangKR').innerHTML = htmlSelect;
+    document.getElementById('formOpnameList').innerHTML = htmlOpname || '<p style="font-size:0.8rem;color:var(--muted)">Belum ada barang.</p>';
+
+    let htmlKR = '';
+    (data.riwayatKeluarRetur || []).forEach(kr => {
+      const badgeClass = kr.jenis === 'RETUR' ? 'badge-retur' : 'badge-keluar';
+      htmlKR += `<tr><td>${kr.tanggal}</td><td><span class="badge ${badgeClass}">${kr.jenis}</span></td><td>${kr.nama} <span style="color:var(--muted)">(${kr.catatan})</span></td><td><b>${kr.qty}</b></td></tr>`;
+    });
+    document.getElementById('tabelKR').innerHTML = htmlKR || '<tr><td colspan="4" style="text-align:center;color:var(--muted)">Belum ada barang keluar/retur</td></tr>';
+
+    let htmlSetor = '';
+    (data.riwayatSetoran || []).forEach(s => {
+      htmlSetor += `<tr><td>${s.tanggal}</td><td>${formatRp(s.kotor)}</td><td>${formatRp(s.komisi)}</td><td style="color:var(--success)">${formatRp(s.bersih)}</td></tr>`;
+    });
+    document.getElementById('tabelSetoran').innerHTML = htmlSetor || '<tr><td colspan="4" style="text-align:center;color:var(--muted)">Belum ada setoran</td></tr>';
+  }
+
+  async function kirimSetoran() {
+    const omzet = Number(document.getElementById('inputOmzet').value);
+    const catatan = document.getElementById('inputCatatanSetor').value;
+    if (!omzet || omzet <= 0) return alert("Masukkan nominal uang terlebih dahulu!");
+
+    const btn = document.getElementById('btnSetor');
+    btn.disabled = true; btn.innerText = "Menyimpan...";
+
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'addSetoran', omzet: omzet, catatan: catatan })
+    });
+    const out = await res.json();
+
+    btn.disabled = false; btn.innerText = "Kirim Laporan Setoran";
+    if (out.status === 'success') {
+      document.getElementById('inputOmzet').value = '';
+      document.getElementById('inputCatatanSetor').value = '';
+      hitungKomisi();
+      alert(out.message);
+      loadData();
+    } else {
+      alert(out.message || "Gagal menyimpan setoran");
+    }
+  }
+
+  async function kirimKeluarRetur() {
+    const jenis = document.getElementById('selectJenisKR').value;
+    const kode = document.getElementById('selectBarangKR').value;
+    const qty = Number(document.getElementById('inputQtyKR').value);
+    const catatan = document.getElementById('inputCatatanKR').value;
+
+    if (!kode) return alert("Pilih barang terlebih dahulu!");
+    if (!qty || qty <= 0) return alert("Masukkan jumlah barang!");
+
+    const btn = document.getElementById('btnKR');
+    btn.disabled = true; btn.innerText = "Menyimpan...";
+
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'addKeluarRetur', jenis: jenis, kode: kode, qty: qty, catatan: catatan })
+    });
+    const out = await res.json();
+
+    btn.disabled = false; btn.innerText = "Simpan Barang Keluar / Retur";
+    if (out.status === 'success') {
+      document.getElementById('inputQtyKR').value = '';
+      document.getElementById('inputCatatanKR').value = '';
+      alert(out.message);
+      loadData();
+    } else {
+      alert(out.message || "Gagal mencatat barang keluar/retur");
+    }
+  }
+
+  async function kirimSuplai() {
+    const kode = document.getElementById('selectBarangSuplai').value;
+    const qty = Number(document.getElementById('inputQtySuplai').value);
+    if (!qty || qty <= 0) return alert("Masukkan jumlah barang!");
+
+    const btn = document.getElementById('btnSuplai');
+    btn.disabled = true; btn.innerText = "Memproses...";
+
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'addSuplai', kode: kode, qty: qty })
+    });
+    const out = await res.json();
+
+    btn.disabled = false; btn.innerText = "Tambah Stok ke Partner";
+    if (out.status === 'success') {
+      document.getElementById('inputQtySuplai').value = '';
+      alert(out.message);
+      loadData();
+    } else {
+      alert(out.message || "Gagal menambah stok");
+    }
+  }
+
+  async function prosesOpname() {
+    if (!confirm("Yakin ingin memproses Stok Opname? Data setoran dan keluar/retur periode ini akan ditutup dan stok sistem akan disesuaikan dengan angka fisik.")) return;
+
+    const inputs = document.querySelectorAll('.input-opname');
+    const stokFisik = {};
+    inputs.forEach(inp => {
+      stokFisik[inp.dataset.kode] = Number(inp.value);
+    });
+
+    const btn = document.getElementById('btnOpname');
+    btn.disabled = true; btn.innerText = "Menghitung...";
+
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'doOpname', stokFisik: stokFisik })
+    });
+    const result = await res.json();
+
+    btn.disabled = false; btn.innerText = "Hitung & Sesuaikan Stok Opname";
+
+    if (result.status === 'success') {
+      const h = result.hasil;
+      const box = document.getElementById('hasilOpnameBox');
+      box.style.display = 'block';
+      box.innerHTML = `
+        <b>📊 Hasil Stok Opname:</b><br>
+        Total Nilai Stok Berkurang: <b>${formatRp(h.nilaiBerkurangKotor)}</b><br>
+        Potongan Keluar / Retur Tercatat: <b>-${formatRp(h.totalNilaiKeluarRetur)}</b><br>
+        Nilai Barang Terjual Seharusnya: <b>${formatRp(h.nilaiTerjual)}</b><br>
+        Total Uang Kotor Disetor: <b>${formatRp(h.totalSetor)}</b><br>
+        Selisih: <b style="color:${h.selisih < 0 ? 'var(--danger)' : 'var(--success)'}">${formatRp(h.selisih)} (${h.keterangan})</b>
+      `;
+      loadData();
+    } else {
+      alert(result.message || "Gagal memproses opname");
+    }
+  }
+</script>
+</body>
+</html>
