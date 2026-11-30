@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sistem Konsinyasi & Partner</title>
+  <title>Sistem Manajemen Konsinyasi</title>
   <style>
     :root {
       --bg: #0f172a; --card: #1e293b; --text: #f8fafc; --muted: #94a3b8;
@@ -41,7 +41,7 @@
 <body>
 
   <div class="header-row">
-    <h2>📦 Monitoring Konsinyasi</h2>
+    <h2>Sistem Manajemen Konsinyasi</h2>
     <button class="btn-refresh" onclick="loadData(true)">🔄 Sinkron</button>
   </div>
   <div id="loader">⚡ Menyinkronkan data...</div>
@@ -69,7 +69,7 @@
       <p style="font-size: 0.8rem; color: var(--muted);">Masukkan total uang penjualan kotor. Sistem otomatis menghitung hak 10% Anda.</p>
 
       <label>Total Uang Penjualan (Rp)</label>
-      <input type="number" id="inputOmzet" placeholder="Contoh: 500000" oninput="hitungKomisi()">
+      <input type="text" inputmode="decimal" id="inputOmzet" placeholder="Contoh: 500.000 atau 500.000,5" oninput="onOmzetInput(this)">
 
       <div class="calc-preview" id="previewKomisi">
         Hak Partner (10%): <b>Rp 0</b><br>
@@ -165,7 +165,21 @@
   const API_URL = "https://script.google.com/macros/s/AKfycbyniSHbE152xKbsNomVV70lJCxJbeg846RDzOxOUViZ1zEPjuFDCjuUyuVyG3vCICfM/exec";
   const LOCAL_CACHE_KEY = "konsinyasi_cache_v1";
 
-  const formatRp = (num) => "Rp " + Number(num || 0).toLocaleString('id-ID');
+  const formatAngka = (num) => {
+    const val = Number(num) || 0;
+    return val.toLocaleString('id-ID', {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 2
+    });
+  };
+  const formatRp = (num) => "Rp " + formatAngka(num);
+
+  const parseRupiah = (str) => {
+    const cleaned = String(str || '')
+      .replace(/[^\d,]/g, '')
+      .replace(',', '.');
+    return Number(cleaned) || 0;
+  };
 
   window.onload = () => {
     const saved = localStorage.getItem(LOCAL_CACHE_KEY);
@@ -185,10 +199,29 @@
     document.getElementById('tab-' + tab).classList.add('active');
   }
 
-  function hitungKomisi() {
-    const omzet = Number(document.getElementById('inputOmzet').value) || 0;
-    const hak = omzet * 0.10;
-    const setor = omzet - hak;
+  function onOmzetInput(el) {
+    const raw = String(el.value || '').replace(/[^\d,]/g, '');
+    const parts = raw.split(',');
+    const intDigits = parts[0].replace(/\D/g, '');
+    const decDigits = parts.length > 1 ? parts.slice(1).join('').replace(/\D/g, '').slice(0, 2) : null;
+
+    if (!intDigits && decDigits === null) {
+      el.value = '';
+      hitungKomisi(0);
+      return;
+    }
+
+    const formattedInt = intDigits ? Number(intDigits).toLocaleString('id-ID') : '0';
+    el.value = decDigits !== null ? `${formattedInt},${decDigits}` : formattedInt;
+    hitungKomisi(parseRupiah(el.value));
+  }
+
+  function hitungKomisi(omzetOverride) {
+    const omzet = typeof omzetOverride === 'number'
+      ? omzetOverride
+      : parseRupiah(document.getElementById('inputOmzet').value);
+    const hak = Number((omzet * 0.10).toFixed(2));
+    const setor = Number((omzet - hak).toFixed(2));
     document.getElementById('previewKomisi').innerHTML = `
       Hak Partner (10%): <b>${formatRp(hak)}</b><br>
       Wajib Transfer ke Supplier (90%): <b style="color: var(--success);">${formatRp(setor)}</b>
@@ -227,13 +260,13 @@
     let htmlOpname = '';
 
     data.barang.forEach(b => {
-      htmlBarang += `<tr><td>${b.nama}</td><td>${formatRp(b.harga)}</td><td><span class="badge">${b.stok}</span></td></tr>`;
-      htmlSelect += `<option value="${b.kode}">${b.nama} (Stok: ${b.stok})</option>`;
+      htmlBarang += `<tr><td>${b.nama}</td><td>${formatRp(b.harga)}</td><td><span class="badge">${formatAngka(b.stok)}</span></td></tr>`;
+      htmlSelect += `<option value="${b.kode}">${b.nama} (Stok: ${formatAngka(b.stok)} | ${formatRp(b.harga)})</option>`;
       htmlOpname += `
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; border-bottom:1px solid #334155; padding-bottom:6px;">
           <div>
             <div style="font-size:0.9rem; font-weight:bold;">${b.nama}</div>
-            <div style="font-size:0.75rem; color:var(--muted);">Stok Sistem: ${b.stok}</div>
+            <div style="font-size:0.75rem; color:var(--muted);">Stok Sistem: ${formatAngka(b.stok)}</div>
           </div>
           <input type="number" class="input-opname" data-kode="${b.kode}" value="${b.stok}" style="width:90px; padding:8px; text-align:center;">
         </div>
@@ -248,7 +281,7 @@
     let htmlKR = '';
     (data.riwayatKeluarRetur || []).forEach(kr => {
       const badgeClass = kr.jenis === 'RETUR' ? 'badge-retur' : 'badge-keluar';
-      htmlKR += `<tr><td>${kr.tanggal}</td><td><span class="badge ${badgeClass}">${kr.jenis}</span></td><td>${kr.nama} <span style="color:var(--muted)">(${kr.catatan})</span></td><td><b>${kr.qty}</b></td></tr>`;
+      htmlKR += `<tr><td>${kr.tanggal}</td><td><span class="badge ${badgeClass}">${kr.jenis}</span></td><td>${kr.nama} <span style="color:var(--muted)">(${kr.catatan})</span></td><td><b>${formatAngka(kr.qty)}</b></td></tr>`;
     });
     document.getElementById('tabelKR').innerHTML = htmlKR || '<tr><td colspan="4" style="text-align:center;color:var(--muted)">Belum ada barang keluar/retur</td></tr>';
 
@@ -260,7 +293,7 @@
   }
 
   async function kirimSetoran() {
-    const omzet = Number(document.getElementById('inputOmzet').value);
+    const omzet = parseRupiah(document.getElementById('inputOmzet').value);
     const catatan = document.getElementById('inputCatatanSetor').value;
     if (!omzet || omzet <= 0) return alert("Masukkan nominal uang terlebih dahulu!");
 
@@ -277,7 +310,7 @@
     if (out.status === 'success') {
       document.getElementById('inputOmzet').value = '';
       document.getElementById('inputCatatanSetor').value = '';
-      hitungKomisi();
+      hitungKomisi(0);
       alert(out.message);
       loadData(true);
     } else {
