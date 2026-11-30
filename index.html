@@ -11,8 +11,10 @@
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 0; }
     body { background: var(--bg); color: var(--text); padding: 16px; max-width: 600px; margin: auto; }
-    h2 { font-size: 1.25rem; margin-bottom: 12px; }
+    .header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    h2 { font-size: 1.25rem; }
     h3 { font-size: 1.05rem; margin-bottom: 6px; }
+    .btn-refresh { background: var(--card); color: var(--text); border: 1px solid #334155; padding: 6px 10px; border-radius: 8px; font-size: 0.8rem; cursor: pointer; }
     .card { background: var(--card); padding: 16px; border-radius: 12px; margin-bottom: 16px; border: 1px solid #334155; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .stat-box { background: #0f172a; padding: 12px; border-radius: 8px; }
@@ -33,13 +35,16 @@
     .badge { padding: 2px 6px; border-radius: 4px; font-size: 0.75rem; background: #334155; }
     .badge-retur { background: rgba(245, 158, 11, 0.2); color: var(--warning); }
     .badge-keluar { background: rgba(59, 130, 246, 0.2); color: var(--primary); }
-    #loader { text-align: center; padding: 14px; color: var(--warning); display: none; }
+    #loader { text-align: center; padding: 10px; color: var(--warning); font-size: 0.85rem; display: none; }
   </style>
 </head>
 <body>
 
-  <h2>📦 Monitoring Konsinyasi</h2>
-  <div id="loader">⏳ Memuat data dari server...</div>
+  <div class="header-row">
+    <h2>📦 Monitoring Konsinyasi</h2>
+    <button class="btn-refresh" onclick="loadData(true)">🔄 Sinkron</button>
+  </div>
+  <div id="loader">⚡ Menyinkronkan data...</div>
 
   <div class="card grid-2">
     <div class="stat-box">
@@ -156,23 +161,23 @@
   </div>
 
 <script>
-  const API_URL = "https://script.google.com/macros/s/GANTI_DENGAN_ID_DEPLOYMENT_ANDA/exec";
-  const PIN_OWNER = "1234";
-  let isOwnerUnlocked = false;
+  // Ganti dengan URL Web App Google Apps Script Anda
+  const API_URL = "https://script.google.com/macros/s/AKfycbyniSHbE152xKbsNomVV70lJCxJbeg846RDzOxOUViZ1zEPjuFDCjuUyuVyG3vCICfM/exec";
+  const LOCAL_CACHE_KEY = "konsinyasi_cache_v1";
 
   const formatRp = (num) => "Rp " + Number(num || 0).toLocaleString('id-ID');
 
-  window.onload = loadData;
+  window.onload = () => {
+    const saved = localStorage.getItem(LOCAL_CACHE_KEY);
+    if (saved) {
+      try {
+        applyDashboardData(JSON.parse(saved));
+      } catch (_) {}
+    }
+    loadData(false);
+  };
 
   function switchTab(tab, el) {
-    if (tab === 'owner' && !isOwnerUnlocked) {
-      const pin = prompt("Masukkan PIN Owner:");
-      if (pin !== PIN_OWNER) {
-        alert("PIN Salah!");
-        return;
-      }
-      isOwnerUnlocked = true;
-    }
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
     document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
 
@@ -190,20 +195,30 @@
     `;
   }
 
-  async function loadData() {
-    document.getElementById('loader').style.display = 'block';
+  function applyDashboardData(data) {
+    if (!data || data.status !== 'success') return;
+    document.getElementById('valStok').innerText = formatRp(data.ringkasan.totalNilaiStok);
+    document.getElementById('valSetor').innerText = formatRp(data.ringkasan.totalSetoranKotor);
+    renderTabel(data);
+  }
+
+  async function loadData(forceFresh = false) {
+    const loader = document.getElementById('loader');
+    loader.style.display = 'block';
     try {
-      const res = await fetch(`${API_URL}?action=getData`);
+      const url = `${API_URL}?action=getData${forceFresh ? '&fresh=1' : ''}`;
+      const res = await fetch(url);
       const data = await res.json();
       if (data.status === 'success') {
-        document.getElementById('valStok').innerText = formatRp(data.ringkasan.totalNilaiStok);
-        document.getElementById('valSetor').innerText = formatRp(data.ringkasan.totalSetoranKotor);
-        renderTabel(data);
+        localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(data));
+        applyDashboardData(data);
       }
     } catch (e) {
-      alert("Gagal memuat data. Pastikan URL Apps Script sudah benar dan di-deploy sebagai Web App.");
+      if (!localStorage.getItem(LOCAL_CACHE_KEY)) {
+        alert("Gagal memuat data. Pastikan URL Apps Script sudah benar dan di-deploy sebagai Web App.");
+      }
     }
-    document.getElementById('loader').style.display = 'none';
+    loader.style.display = 'none';
   }
 
   function renderTabel(data) {
@@ -264,7 +279,7 @@
       document.getElementById('inputCatatanSetor').value = '';
       hitungKomisi();
       alert(out.message);
-      loadData();
+      loadData(true);
     } else {
       alert(out.message || "Gagal menyimpan setoran");
     }
@@ -293,7 +308,7 @@
       document.getElementById('inputQtyKR').value = '';
       document.getElementById('inputCatatanKR').value = '';
       alert(out.message);
-      loadData();
+      loadData(true);
     } else {
       alert(out.message || "Gagal mencatat barang keluar/retur");
     }
@@ -304,12 +319,15 @@
     const qty = Number(document.getElementById('inputQtySuplai').value);
     if (!qty || qty <= 0) return alert("Masukkan jumlah barang!");
 
+    const pin = prompt("Masukkan PIN Owner:");
+    if (!pin) return alert("PIN wajib diisi!");
+
     const btn = document.getElementById('btnSuplai');
     btn.disabled = true; btn.innerText = "Memproses...";
 
     const res = await fetch(API_URL, {
       method: 'POST',
-      body: JSON.stringify({ action: 'addSuplai', kode: kode, qty: qty })
+      body: JSON.stringify({ action: 'addSuplai', pin: pin, kode: kode, qty: qty })
     });
     const out = await res.json();
 
@@ -317,7 +335,7 @@
     if (out.status === 'success') {
       document.getElementById('inputQtySuplai').value = '';
       alert(out.message);
-      loadData();
+      loadData(true);
     } else {
       alert(out.message || "Gagal menambah stok");
     }
@@ -325,6 +343,9 @@
 
   async function prosesOpname() {
     if (!confirm("Yakin ingin memproses Stok Opname? Data setoran dan keluar/retur periode ini akan ditutup dan stok sistem akan disesuaikan dengan angka fisik.")) return;
+
+    const pin = prompt("Masukkan PIN Owner:");
+    if (!pin) return alert("PIN wajib diisi!");
 
     const inputs = document.querySelectorAll('.input-opname');
     const stokFisik = {};
@@ -337,7 +358,7 @@
 
     const res = await fetch(API_URL, {
       method: 'POST',
-      body: JSON.stringify({ action: 'doOpname', stokFisik: stokFisik })
+      body: JSON.stringify({ action: 'doOpname', pin: pin, stokFisik: stokFisik })
     });
     const result = await res.json();
 
@@ -355,7 +376,7 @@
         Total Uang Kotor Disetor: <b>${formatRp(h.totalSetor)}</b><br>
         Selisih: <b style="color:${h.selisih < 0 ? 'var(--danger)' : 'var(--success)'}">${formatRp(h.selisih)} (${h.keterangan})</b>
       `;
-      loadData();
+      loadData(true);
     } else {
       alert(result.message || "Gagal memproses opname");
     }
