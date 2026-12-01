@@ -38,7 +38,6 @@
     .badge-retur { background: rgba(245, 158, 11, 0.2); color: var(--warning); }
     .badge-keluar { background: rgba(59, 130, 246, 0.2); color: var(--primary); }
     .badge-setor { background: rgba(168, 85, 247, 0.2); color: #c084fc; }
-    .btn-mini { padding: 4px 8px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #e2e8f0; font-size: 0.75rem; cursor: pointer; }
     #loader { text-align: center; padding: 10px; color: var(--warning); font-size: 0.85rem; display: none; }
   </style>
 </head>
@@ -176,34 +175,6 @@
   <!-- TAB OWNER -->
   <div id="tab-owner" class="section">
     <div class="card">
-      <h3>🏷️ Master Barang (Tambah / Ubah)</h3>
-      <p style="font-size: 0.8rem; color: var(--muted);">
-        Isi kode yang sudah ada untuk mengubah nama & harga barang, atau isi kode baru untuk menambah barang. Klik <b>Edit</b> pada tabel master di bawah untuk mengisi form otomatis.
-      </p>
-
-      <label>Kode Barang</label>
-      <input type="text" id="inputKodeMaster" placeholder="Contoh: BRG01">
-
-      <label>Nama Barang</label>
-      <input type="text" id="inputNamaMaster" placeholder="Contoh: Keripik Tempe 250g">
-
-      <label>Harga Satuan (Rp)</label>
-      <input type="text" inputmode="decimal" id="inputHargaMaster" placeholder="Contoh: 15.000 atau 15.000,5" oninput="onHargaMasterInput(this)">
-
-      <label>Stok Awal (Hanya untuk barang baru)</label>
-      <input type="number" id="inputStokMaster" placeholder="0" min="0" value="0">
-
-      <button class="btn-submit" style="background: var(--primary);" id="btnMaster" onclick="simpanMasterBarang()">Simpan Master Barang</button>
-
-      <table style="margin-top: 14px;">
-        <thead>
-          <tr><th>Kode</th><th>Barang</th><th>Harga</th><th>Stok</th><th>Aksi</th></tr>
-        </thead>
-        <tbody id="tabelMasterOwner"></tbody>
-      </table>
-    </div>
-
-    <div class="card">
       <h3>🚚 Kirim Stok Baru (Suplai)</h3>
       <label>Pilih Barang</label>
       <select id="selectBarangSuplai"></select>
@@ -214,7 +185,7 @@
       <label>Keterangan Suplai</label>
       <input type="text" id="inputKetSuplai" placeholder="Contoh: Kiriman batch pagi / Restock">
 
-      <button class="btn-submit" style="background: var(--success);" id="btnSuplai" onclick="kirimSuplai()">Tambah Stok ke Partner</button>
+      <button class="btn-submit" style="background: var(--primary);" id="btnSuplai" onclick="kirimSuplai()">Tambah Stok ke Partner</button>
     </div>
 
     <div class="card">
@@ -231,7 +202,7 @@
 
 <script>
   const API_URL = "https://script.google.com/macros/s/AKfycbyniSHbE152xKbsNomVV70lJCxJbeg846RDzOxOUViZ1zEPjuFDCjuUyuVyG3vCICfM/exec";
-  const LOCAL_CACHE_KEY = "konsinyasi_cache_v2";
+  const LOCAL_CACHE_KEY = "konsinyasi_cache_v3";
 
   let latestData = null;
 
@@ -290,10 +261,6 @@
     hitungKomisi(omzet);
   }
 
-  function onHargaMasterInput(el) {
-    formatDecimalInput(el);
-  }
-
   function hitungKomisi(omzetOverride) {
     const omzet = typeof omzetOverride === 'number'
       ? omzetOverride
@@ -334,33 +301,13 @@
     loader.style.display = 'none';
   }
 
-  function isiFormMaster(kode, nama, harga) {
-    document.getElementById('inputKodeMaster').value = kode;
-    document.getElementById('inputNamaMaster').value = nama;
-    document.getElementById('inputHargaMaster').value = formatAngka(harga);
-    document.getElementById('inputKodeMaster').focus();
-  }
-
   function renderBarangDanForm(data) {
     let htmlBarangPartner = '';
-    let htmlMasterOwner = '';
     let htmlSelect = '';
     let htmlOpname = '';
 
     (data.barang || []).forEach(b => {
-      const safeKode = String(b.kode).replace(/'/g, "\\'");
-      const safeNama = String(b.nama).replace(/'/g, "\\'");
-
       htmlBarangPartner += `<tr><td>${b.nama}</td><td>${formatRp(b.harga)}</td><td><span class="badge">${formatAngka(b.stok)}</span></td></tr>`;
-      htmlMasterOwner += `
-        <tr>
-          <td>${b.kode}</td>
-          <td>${b.nama}</td>
-          <td>${formatRp(b.harga)}</td>
-          <td><span class="badge">${formatAngka(b.stok)}</span></td>
-          <td><button class="btn-mini" onclick="isiFormMaster('${safeKode}', '${safeNama}', ${b.harga})">Edit</button></td>
-        </tr>
-      `;
       htmlSelect += `<option value="${b.kode}">${b.nama} (Stok: ${formatAngka(b.stok)} | ${formatRp(b.harga)})</option>`;
       htmlOpname += `
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; border-bottom:1px solid #334155; padding-bottom:6px;">
@@ -374,7 +321,6 @@
     });
 
     document.getElementById('tabelBarangPartner').innerHTML = htmlBarangPartner || '<tr><td colspan="3" style="text-align:center;color:var(--muted)">Belum ada data barang</td></tr>';
-    document.getElementById('tabelMasterOwner').innerHTML = htmlMasterOwner || '<tr><td colspan="5" style="text-align:center;color:var(--muted)">Belum ada master barang</td></tr>';
     document.getElementById('selectBarangSuplai').innerHTML = htmlSelect;
     document.getElementById('selectBarangKR').innerHTML = htmlSelect;
     document.getElementById('formOpnameList').innerHTML = htmlOpname || '<p style="font-size:0.8rem;color:var(--muted)">Belum ada barang.</p>';
@@ -456,47 +402,6 @@
         `;
       });
       document.getElementById('tabelSetoran').innerHTML = htmlSetor || '<tr><td colspan="4" style="text-align:center;color:var(--muted)">Tidak ada data setoran sesuai filter</td></tr>';
-    }
-  }
-
-  async function simpanMasterBarang() {
-    const kode = document.getElementById('inputKodeMaster').value.trim();
-    const nama = document.getElementById('inputNamaMaster').value.trim();
-    const harga = parseRupiah(document.getElementById('inputHargaMaster').value);
-    const stok = Number(document.getElementById('inputStokMaster').value) || 0;
-
-    if (!kode || !nama) return alert("Kode dan Nama Barang wajib diisi!");
-    if (harga < 0) return alert("Harga tidak valid!");
-
-    const pin = prompt("Masukkan PIN Owner:");
-    if (!pin) return alert("PIN wajib diisi!");
-
-    const btn = document.getElementById('btnMaster');
-    btn.disabled = true; btn.innerText = "Menyimpan...";
-
-    const res = await fetch(API_URL, {
-      method: 'POST',
-      body: JSON.stringify({
-        action: 'addOrUpdateBarang',
-        pin: pin,
-        kode: kode,
-        nama: nama,
-        harga: harga,
-        stok: stok
-      })
-    });
-    const out = await res.json();
-
-    btn.disabled = false; btn.innerText = "Simpan Master Barang";
-    if (out.status === 'success') {
-      document.getElementById('inputKodeMaster').value = '';
-      document.getElementById('inputNamaMaster').value = '';
-      document.getElementById('inputHargaMaster').value = '';
-      document.getElementById('inputStokMaster').value = '0';
-      alert(out.message);
-      loadData(true);
-    } else {
-      alert(out.message || "Gagal menyimpan master barang");
     }
   }
 
