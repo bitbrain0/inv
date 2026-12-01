@@ -6,48 +6,302 @@
   <title>Sistem Manajemen Konsinyasi</title>
   <style>
     :root {
-      --bg: #0f172a; --card: #1e293b; --text: #f8fafc; --muted: #94a3b8;
-      --primary: #3b82f6; --success: #10b981; --danger: #ef4444; --warning: #f59e0b;
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-elevated: #0b1220;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --success: #10b981;
+      --danger: #ef4444;
+      --warning: #f59e0b;
     }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 0; }
-    body { background: var(--bg); color: var(--text); padding: 16px; max-width: 640px; margin: auto; }
-    .header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; }
-    h2 { font-size: 1.25rem; }
-    h3 { font-size: 1.05rem; margin-bottom: 6px; }
-    .btn-refresh { background: var(--card); color: var(--text); border: 1px solid #334155; padding: 6px 10px; border-radius: 8px; font-size: 0.8rem; cursor: pointer; }
-    .card { background: var(--card); padding: 16px; border-radius: 12px; margin-bottom: 16px; border: 1px solid #334155; }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .stat-box { background: #0f172a; padding: 12px; border-radius: 8px; }
-    .stat-label { font-size: 0.75rem; color: var(--muted); }
-    .stat-val { font-size: 1.05rem; font-weight: bold; margin-top: 4px; }
-    .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
-    .tab-btn { flex: 1; padding: 10px; border: none; border-radius: 8px; background: var(--card); color: var(--muted); font-weight: bold; font-size: 0.9rem; cursor: pointer; }
-    .tab-btn.active { background: var(--primary); color: white; }
-    .section { display: none; }
-    .section.active { display: block; }
-    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 6px; margin-top: 12px; }
-    input, select { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: white; font-size: 1rem; }
-    button.btn-submit { width: 100%; padding: 14px; border: none; border-radius: 8px; background: var(--success); color: white; font-weight: bold; font-size: 1rem; margin-top: 16px; cursor: pointer; }
-    button.btn-submit:disabled { opacity: 0.5; }
-    .calc-preview { background: #0f172a; padding: 12px; border-radius: 8px; margin-top: 12px; font-size: 0.9rem; border-left: 4px solid var(--primary); line-height: 1.5; }
-    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.82rem; }
-    th, td { padding: 8px 6px; text-align: left; border-bottom: 1px solid #334155; vertical-align: top; }
-    .note-text { display: block; font-size: 0.76rem; color: var(--muted); margin-top: 2px; }
-    .badge { padding: 2px 6px; border-radius: 4px; font-size: 0.75rem; background: #334155; display: inline-block; }
-    .badge-masuk { background: rgba(16, 185, 129, 0.2); color: var(--success); }
-    .badge-retur { background: rgba(245, 158, 11, 0.2); color: var(--warning); }
-    .badge-keluar { background: rgba(59, 130, 246, 0.2); color: var(--primary); }
-    .badge-setor { background: rgba(168, 85, 247, 0.2); color: #c084fc; }
-    #loader { text-align: center; padding: 10px; color: var(--warning); font-size: 0.85rem; display: none; }
+
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px 16px 36px;
+      max-width: 640px;
+      margin: 0 auto;
+      line-height: 1.5;
+    }
+
+    .header {
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header h2 {
+      font-size: 1.3rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .header p {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    #loader {
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: var(--warning);
+      text-align: center;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      margin-bottom: 14px;
+      display: none;
+    }
+
+    .card {
+      background: var(--surface);
+      padding: 18px;
+      border-radius: 14px;
+      margin-bottom: 16px;
+      border: 1px solid var(--border);
+    }
+
+    .card h3 {
+      font-size: 1.05rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .card-desc {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 480px) {
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .stat-box {
+      background: var(--surface-elevated);
+      padding: 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.12);
+    }
+
+    .stat-label {
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    .stat-val {
+      font-size: 1.12rem;
+      font-weight: 700;
+      margin-top: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+      background: var(--surface);
+      padding: 6px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .tab-btn {
+      padding: 10px 8px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .section {
+      display: none;
+    }
+
+    .section.active {
+      display: block;
+    }
+
+    label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--muted);
+      margin-bottom: 6px;
+      margin-top: 12px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-elevated);
+      color: var(--text);
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--primary);
+    }
+
+    button.btn-submit {
+      width: 100%;
+      padding: 13px 16px;
+      border: none;
+      border-radius: 10px;
+      background: var(--success);
+      color: #ffffff;
+      font-weight: 600;
+      font-size: 0.95rem;
+      margin-top: 16px;
+      cursor: pointer;
+    }
+
+    button.btn-submit:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .calc-preview {
+      background: var(--surface-elevated);
+      padding: 12px 14px;
+      border-radius: 10px;
+      margin-top: 12px;
+      font-size: 0.88rem;
+      border-left: 3px solid var(--primary);
+      line-height: 1.6;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      margin-top: 8px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.83rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    th {
+      padding: 9px 8px;
+      text-align: left;
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      border-bottom: 1px solid var(--border);
+    }
+
+    td {
+      padding: 10px 8px;
+      text-align: left;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.55);
+      vertical-align: top;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .note-text {
+      display: block;
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .badge {
+      padding: 3px 7px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      background: #334155;
+      display: inline-block;
+    }
+
+    .badge-masuk {
+      background: rgba(16, 185, 129, 0.16);
+      color: #34d399;
+    }
+
+    .badge-retur {
+      background: rgba(245, 158, 11, 0.16);
+      color: #fbbf24;
+    }
+
+    .badge-keluar {
+      background: rgba(59, 130, 246, 0.16);
+      color: #60a5fa;
+    }
+
+    .badge-setor {
+      background: rgba(168, 85, 247, 0.16);
+      color: #c084fc;
+    }
+
+    .opname-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.55);
+    }
+
+    .opname-row:last-child {
+      border-bottom: none;
+    }
+
+    .opname-input {
+      width: 96px;
+      padding: 8px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
   </style>
 </head>
 <body>
 
-  <div class="header-row">
+  <div class="header">
     <h2>Sistem Manajemen Konsinyasi</h2>
-    <button class="btn-refresh" onclick="loadData(true)">🔄 Sinkron</button>
+    <p>Refresh halaman untuk menyinkronkan data terbaru</p>
   </div>
-  <div id="loader">⚡ Menyinkronkan data...</div>
+
+  <div id="loader">Menyinkronkan data terbaru...</div>
 
   <div class="card grid-2">
     <div class="stat-box">
@@ -61,16 +315,16 @@
   </div>
 
   <div class="tabs">
-    <button class="tab-btn active" onclick="switchTab('partner', this)">🤝 Partner</button>
-    <button class="tab-btn" onclick="switchTab('riwayat', this)">📜 Riwayat</button>
-    <button class="tab-btn" onclick="switchTab('owner', this)">🔐 Owner</button>
+    <button class="tab-btn active" onclick="switchTab('partner', this)">Partner</button>
+    <button class="tab-btn" onclick="switchTab('riwayat', this)">Riwayat</button>
+    <button class="tab-btn" onclick="switchTab('owner', this)">Owner</button>
   </div>
 
   <!-- TAB PARTNER -->
   <div id="tab-partner" class="section active">
     <div class="card">
-      <h3>💸 Input Setoran Uang</h3>
-      <p style="font-size: 0.8rem; color: var(--muted);">Masukkan total uang penjualan kotor. Sistem otomatis menghitung hak 10% Anda.</p>
+      <h3>Input Setoran Uang</h3>
+      <p class="card-desc">Masukkan total penjualan kotor. Hak partner 10% dan setoran supplier 90% dihitung otomatis.</p>
 
       <label>Total Uang Penjualan (Rp)</label>
       <input type="text" inputmode="decimal" id="inputOmzet" placeholder="Contoh: 500.000 atau 500.000,5" oninput="onOmzetInput(this)">
@@ -87,8 +341,8 @@
     </div>
 
     <div class="card">
-      <h3>↩️ Catat Barang Keluar / Retur</h3>
-      <p style="font-size: 0.8rem; color: var(--muted);">Gunakan saat ada barang keluar non-penjualan atau retur agar stok partner berkurang otomatis.</p>
+      <h3>Catat Barang Keluar / Retur</h3>
+      <p class="card-desc">Catat barang keluar atau retur agar stok partner berkurang otomatis.</p>
 
       <label>Jenis Pencatatan</label>
       <select id="selectJenisKR">
@@ -105,24 +359,26 @@
       <label>Keterangan / Alasan</label>
       <input type="text" id="inputCatatanKR" placeholder="Contoh: Kemasan bocor / Dikembalikan ke gudang">
 
-      <button class="btn-submit" style="background: var(--warning); color: #000;" id="btnKR" onclick="kirimKeluarRetur()">Simpan Barang Keluar / Retur</button>
+      <button class="btn-submit" style="background: var(--warning); color: #0f172a;" id="btnKR" onclick="kirimKeluarRetur()">Simpan Barang Keluar / Retur</button>
     </div>
 
     <div class="card">
-      <h3>📋 Daftar Barang & Stok Sistem</h3>
-      <table>
-        <thead>
-          <tr><th>Barang</th><th>Harga</th><th>Stok</th></tr>
-        </thead>
-        <tbody id="tabelBarangPartner"></tbody>
-      </table>
+      <h3>Daftar Barang &amp; Stok Sistem</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Barang</th><th>Harga</th><th>Stok</th></tr>
+          </thead>
+          <tbody id="tabelBarangPartner"></tbody>
+        </table>
+      </div>
     </div>
   </div>
 
   <!-- TAB RIWAYAT -->
   <div id="tab-riwayat" class="section">
     <div class="card">
-      <h3>🔎 Filter Riwayat</h3>
+      <h3>Filter Riwayat</h3>
       <div class="grid-2">
         <div>
           <label style="margin-top: 6px;">Jenis Riwayat</label>
@@ -142,40 +398,48 @@
     </div>
 
     <div class="card" id="boxRiwayatMasuk">
-      <h3>📥 Riwayat Barang Masuk (Suplai)</h3>
-      <table>
-        <thead>
-          <tr><th>Tgl</th><th>Barang & Keterangan</th><th>Qty</th><th>Nilai</th></tr>
-        </thead>
-        <tbody id="tabelMasuk"></tbody>
-      </table>
+      <h3>Riwayat Barang Masuk (Suplai)</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Tgl</th><th>Barang &amp; Keterangan</th><th>Qty</th><th>Nilai</th></tr>
+          </thead>
+          <tbody id="tabelMasuk"></tbody>
+        </table>
+      </div>
     </div>
 
     <div class="card" id="boxRiwayatKR">
-      <h3>🧾 Riwayat Keluar / Retur Periode Ini</h3>
-      <table>
-        <thead>
-          <tr><th>Tgl</th><th>Jenis</th><th>Barang & Keterangan</th><th>Qty</th></tr>
-        </thead>
-        <tbody id="tabelKR"></tbody>
-      </table>
+      <h3>Riwayat Keluar / Retur Periode Ini</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Tgl</th><th>Jenis</th><th>Barang &amp; Keterangan</th><th>Qty</th></tr>
+          </thead>
+          <tbody id="tabelKR"></tbody>
+        </table>
+      </div>
     </div>
 
     <div class="card" id="boxRiwayatSetoran">
-      <h3>🕒 Riwayat Setoran Periode Ini</h3>
-      <table>
-        <thead>
-          <tr><th>Tgl</th><th>Kotor & Keterangan</th><th>Hak 10%</th><th>Setor 90%</th></tr>
-        </thead>
-        <tbody id="tabelSetoran"></tbody>
-      </table>
+      <h3>Riwayat Setoran Periode Ini</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Tgl</th><th>Kotor &amp; Keterangan</th><th>Hak 10%</th><th>Setor 90%</th></tr>
+          </thead>
+          <tbody id="tabelSetoran"></tbody>
+        </table>
+      </div>
     </div>
   </div>
 
   <!-- TAB OWNER -->
   <div id="tab-owner" class="section">
     <div class="card">
-      <h3>🚚 Kirim Stok Baru (Suplai)</h3>
+      <h3>Kirim Stok Baru (Suplai)</h3>
+      <p class="card-desc">Tambah stok barang ke partner beserta keterangan pengiriman.</p>
+
       <label>Pilih Barang</label>
       <select id="selectBarangSuplai"></select>
 
@@ -189,14 +453,13 @@
     </div>
 
     <div class="card">
-      <h3>🔍 Stok Opname & Tutup Buku</h3>
-      <p style="font-size: 0.8rem; color: var(--muted); margin-bottom: 10px;">
-        Masukkan sisa fisik barang yang ada di tempat partner. Barang Keluar/Retur tercatat otomatis diperhitungkan.
-      </p>
-      <div id="formOpnameList"></div>
-      <button class="btn-submit" style="background: var(--warning); color: #000;" id="btnOpname" onclick="prosesOpname()">Hitung & Sesuaikan Stok Opname</button>
+      <h3>Stok Opname &amp; Tutup Buku</h3>
+      <p class="card-desc">Masukkan sisa fisik barang di tempat partner. Barang keluar/retur tercatat otomatis diperhitungkan.</p>
 
-      <div id="hasilOpnameBox" class="calc-preview" style="display:none; margin-top:15px;"></div>
+      <div id="formOpnameList"></div>
+      <button class="btn-submit" style="background: var(--warning); color: #0f172a;" id="btnOpname" onclick="prosesOpname()">Hitung &amp; Sesuaikan Stok Opname</button>
+
+      <div id="hasilOpnameBox" class="calc-preview" style="display:none; margin-top:14px;"></div>
     </div>
   </div>
 
@@ -229,7 +492,7 @@
         applyDashboardData(JSON.parse(saved));
       } catch (_) {}
     }
-    loadData(false);
+    loadData(true);
   };
 
   function switchTab(tab, el) {
@@ -282,7 +545,7 @@
     renderRiwayat();
   }
 
-  async function loadData(forceFresh = false) {
+  async function loadData(forceFresh = true) {
     const loader = document.getElementById('loader');
     loader.style.display = 'block';
     try {
@@ -310,12 +573,12 @@
       htmlBarangPartner += `<tr><td>${b.nama}</td><td>${formatRp(b.harga)}</td><td><span class="badge">${formatAngka(b.stok)}</span></td></tr>`;
       htmlSelect += `<option value="${b.kode}">${b.nama} (Stok: ${formatAngka(b.stok)} | ${formatRp(b.harga)})</option>`;
       htmlOpname += `
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; border-bottom:1px solid #334155; padding-bottom:6px;">
+        <div class="opname-row">
           <div>
-            <div style="font-size:0.9rem; font-weight:bold;">${b.nama}</div>
-            <div style="font-size:0.75rem; color:var(--muted);">Stok Sistem: ${formatAngka(b.stok)}</div>
+            <div style="font-size:0.9rem; font-weight:600;">${b.nama}</div>
+            <div style="font-size:0.76rem; color:var(--muted);">Stok Sistem: ${formatAngka(b.stok)}</div>
           </div>
-          <input type="number" class="input-opname" data-kode="${b.kode}" value="${b.stok}" style="width:90px; padding:8px; text-align:center;">
+          <input type="number" class="input-opname opname-input" data-kode="${b.kode}" value="${b.stok}">
         </div>
       `;
     });
@@ -323,7 +586,7 @@
     document.getElementById('tabelBarangPartner').innerHTML = htmlBarangPartner || '<tr><td colspan="3" style="text-align:center;color:var(--muted)">Belum ada data barang</td></tr>';
     document.getElementById('selectBarangSuplai').innerHTML = htmlSelect;
     document.getElementById('selectBarangKR').innerHTML = htmlSelect;
-    document.getElementById('formOpnameList').innerHTML = htmlOpname || '<p style="font-size:0.8rem;color:var(--muted)">Belum ada barang.</p>';
+    document.getElementById('formOpnameList').innerHTML = htmlOpname || '<p class="card-desc">Belum ada barang.</p>';
   }
 
   function renderRiwayat() {
@@ -517,7 +780,7 @@
       const box = document.getElementById('hasilOpnameBox');
       box.style.display = 'block';
       box.innerHTML = `
-        <b>📊 Hasil Stok Opname:</b><br>
+        <b>Hasil Stok Opname:</b><br>
         Total Nilai Stok Berkurang: <b>${formatRp(h.nilaiBerkurangKotor)}</b><br>
         Potongan Keluar / Retur Tercatat: <b>-${formatRp(h.totalNilaiKeluarRetur)}</b><br>
         Nilai Barang Terjual Seharusnya: <b>${formatRp(h.nilaiTerjual)}</b><br>
