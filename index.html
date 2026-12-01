@@ -571,4 +571,59 @@
       method: 'POST',
       body: JSON.stringify({ action: 'addSuplai', pin: pin, kode: kode, qty: qty, keterangan: keterangan })
     });
-    const out = await
+    const out = await res.json();
+
+    btn.disabled = false; btn.innerText = "Tambah Stok ke Partner";
+    if (out.status === 'success') {
+      document.getElementById('inputQtySuplai').value = '';
+      document.getElementById('inputKetSuplai').value = '';
+      alert(out.message);
+      loadData(true);
+    } else {
+      alert(out.message || "Gagal menambah stok");
+    }
+  }
+
+  async function prosesOpname() {
+    if (!confirm("Yakin ingin memproses Stok Opname? Data setoran dan keluar/retur periode ini akan ditutup dan stok sistem akan disesuaikan dengan angka fisik.")) return;
+
+    const pin = prompt("Masukkan PIN Owner:");
+    if (!pin) return alert("PIN wajib diisi!");
+
+    const inputs = document.querySelectorAll('.input-opname');
+    const stokFisik = {};
+    inputs.forEach(inp => {
+      stokFisik[inp.dataset.kode] = Number(inp.value);
+    });
+
+    const btn = document.getElementById('btnOpname');
+    btn.disabled = true; btn.innerText = "Menghitung...";
+
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'doOpname', pin: pin, stokFisik: stokFisik })
+    });
+    const result = await res.json();
+
+    btn.disabled = false; btn.innerText = "Hitung & Sesuaikan Stok Opname";
+
+    if (result.status === 'success') {
+      const h = result.hasil;
+      const box = document.getElementById('hasilOpnameBox');
+      box.style.display = 'block';
+      box.innerHTML = `
+        <b>📊 Hasil Stok Opname:</b><br>
+        Total Nilai Stok Berkurang: <b>${formatRp(h.nilaiBerkurangKotor)}</b><br>
+        Potongan Keluar / Retur Tercatat: <b>-${formatRp(h.totalNilaiKeluarRetur)}</b><br>
+        Nilai Barang Terjual Seharusnya: <b>${formatRp(h.nilaiTerjual)}</b><br>
+        Total Uang Kotor Disetor: <b>${formatRp(h.totalSetor)}</b><br>
+        Selisih: <b style="color:${h.selisih < 0 ? 'var(--danger)' : 'var(--success)'}">${formatRp(h.selisih)} (${h.keterangan})</b>
+      `;
+      loadData(true);
+    } else {
+      alert(result.message || "Gagal memproses opname");
+    }
+  }
+</script>
+</body>
+</html>
